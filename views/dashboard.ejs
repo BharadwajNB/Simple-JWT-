@@ -12,9 +12,9 @@
         <!-- Navbar -->
         <nav class="flex items-center justify-between px-10 py-5 border-b border-zinc-800">
             <h1 class="text-2xl font-bold">MyApp</h1>
-            <a href="/logout" class="text-red-400 hover:text-red-500">
-                Logout
-            </a>
+            <form method="post" action="/logout">
+                <button type="submit" class="text-red-400 hover:text-red-500">Logout</button>
+            </form>
         </nav>
 
         <!-- Main Content -->
@@ -22,27 +22,12 @@
             <h2 class="text-3xl font-semibold mb-2">Welcome back 👋</h2>
             <p class="text-zinc-400 mb-8">You are successfully logged in.</p>
 
-            <!-- Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-                <div class="bg-zinc-800 p-6 rounded-lg">
-                    <h3 class="text-xl font-semibold mb-2">Profile</h3>
-                    <p class="text-zinc-400 mb-4">View and update your profile</p>
-                    <a href="/profile" class="text-blue-400 hover:underline">Go →</a>
-                </div>
-
-                <div class="bg-zinc-800 p-6 rounded-lg">
-                    <h3 class="text-xl font-semibold mb-2">Settings</h3>
-                    <p class="text-zinc-400 mb-4">Manage your account settings</p>
-                    <a href="/settings" class="text-blue-400 hover:underline">Go →</a>
-                </div>
-
-                <div class="bg-zinc-800 p-6 rounded-lg">
-                    <h3 class="text-xl font-semibold mb-2">Dashboard</h3>
-                    <p class="text-zinc-400 mb-4">View your activity and stats</p>
-                    <a href="/dashboard" class="text-blue-400 hover:underline">Go →</a>
-                </div>
-
+            <!-- Account details -->
+            <div class="bg-zinc-800 p-6 rounded-lg max-w-md">
+                <h3 class="text-xl font-semibold mb-2">Profile</h3>
+                <p class="text-zinc-400"><%= user.username %></p>
+                <p class="text-zinc-400 mb-4"><%= user.email %></p>
+                <a href="/profile" class="text-blue-400 hover:underline">View as JSON →</a>
             </div>
         </div>
     </div>

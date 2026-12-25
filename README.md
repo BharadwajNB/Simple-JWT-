@@ -2,14 +2,14 @@
 
 # 🔐 Simple JWT Authentication API
 
-A RESTful authentication system built with **Node.js** and **Express.js** that implements secure JWT-based authentication with HTTP-only cookie storage and protected route middleware.
+An authentication app built with **Node.js** and **Express.js** that implements secure JWT-based authentication with HTTP-only cookie storage and protected route middleware.
 
-[![Node.js](https://img.shields.io/badge/Node.js-v14%2B-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-v20.19%2B-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Express.js](https://img.shields.io/badge/Express.js-4.x-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
 [![JWT](https://img.shields.io/badge/JWT-Auth-000000?style=flat-square&logo=jsonwebtokens&logoColor=white)](https://jwt.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
 
-**Base URL:** `http://localhost:3000`
+**Base URL:** `http://localhost:4001`
 
 [Getting Started](#-getting-started) · [API Reference](#-api-reference) · [Authentication Flow](#-authentication-flow) · [Security](#-security)
 
@@ -46,9 +46,12 @@ A RESTful authentication system built with **Node.js** and **Express.js** that i
 
 | Layer     | Technology              |
 |-----------|-------------------------|
-| Runtime   | Node.js (v14+)          |
+| Runtime   | Node.js (v20.19+)          |
 | Framework | Express.js              |
 | Auth      | JSON Web Token (JWT)    |
+| Database  | MongoDB with Mongoose   |
+| Passwords | bcrypt                  |
+| Views     | EJS                     |
 | Storage   | HTTP-only Cookies       |
 
 ---
@@ -57,10 +60,12 @@ A RESTful authentication system built with **Node.js** and **Express.js** that i
 
 ```
 simple-jwt/
-├── models/          # Database connection and schemas
+├── middleware/      # Auth cookie helpers and route guard
+├── models/          # Mongoose user schema
 ├── routes/          # Authentication and route logic
 ├── views/           # Response handling / UI templates
 ├── app.js           # Main server entry point
+├── .env.example     # Template for your .env file
 ├── package.json     # Project metadata and dependencies
 └── .gitignore       # Files excluded from version control
 ```
@@ -73,14 +78,15 @@ simple-jwt/
 
 Before you begin, ensure you have the following installed:
 
-- [Node.js](https://nodejs.org/) **v14 or higher**
+- [Node.js](https://nodejs.org/) **v20.19 or higher**
 - [npm](https://www.npmjs.com/) (comes with Node.js)
+- [MongoDB](https://www.mongodb.com/) running locally, or a connection string
 
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-username/simple-jwt.git
-cd simple-jwt
+git clone https://github.com/BharadwajNB/Simple-JWT-.git
+cd Simple-JWT-
 ```
 
 ### 2. Install Dependencies
@@ -91,11 +97,12 @@ npm install
 
 ### 3. Configure Environment Variables
 
-Create a `.env` file in the project root:
+Copy `.env.example` to `.env` and fill it in. The server will not start without `JWT_SECRET`.
 
 ```env
 JWT_SECRET=your_super_secret_key_here
-PORT=3000
+MONGO_URI=mongodb://127.0.0.1:27017/jwt
+PORT=4001
 ```
 
 >  **Important:** Never commit your `.env` file. Make sure it's listed in `.gitignore`.
@@ -109,97 +116,47 @@ node app.js
 The server will start at:
 
 ```
-http://localhost:3000
+http://localhost:4001
 ```
 
 ---
 
 ##  API Reference
 
-### `POST /register`
+Forms and JSON bodies are both accepted.
 
-Registers a new user account.
+| Method | Path | Login needed | What it does |
+|--------|------|--------------|--------------|
+| `GET` | `/`, `/create`, `/login` | No | Home, sign-up and login pages |
+| `POST` | `/create` | No | Creates an account, sets the cookie, redirects to `/dashboard` |
+| `POST` | `/login` | No | Checks the password, sets the cookie, redirects to `/dashboard` |
+| `GET` | `/dashboard` | Yes | Dashboard page |
+| `GET` | `/profile` | Yes | The logged-in user as JSON |
+| `POST` | `/logout` | No | Clears the cookie, redirects to `/login` |
 
-**Request Body:**
+### Request bodies
 
-```json
-{
-  "username": "user1",
-  "password": "123456"
-}
-```
-
-**Success Response:** `201 Created`
-
-```json
-{
-  "message": "User registered successfully"
-}
-```
-
----
-
-### `POST /login`
-
-Authenticates a user and sets a JWT token in an HTTP-only cookie.
-
-**Request Body:**
+`POST /create` (`age` is optional):
 
 ```json
-{
-  "username": "user1",
-  "password": "123456"
-}
+{ "username": "user1", "email": "user1@example.com", "password": "a-long-password", "age": 20 }
 ```
 
-**Success Response:** `200 OK`
+`POST /login`:
 
 ```json
-{
-  "message": "Login successful"
-}
+{ "email": "user1@example.com", "password": "a-long-password" }
 ```
 
-> 🍪 The JWT token is automatically stored in an HTTP-only cookie upon successful login.
+### Errors
 
----
+| Status | When |
+|--------|------|
+| `400` | A required sign-up field is missing, or age is not a number |
+| `401` | Wrong email or password, or a protected route without a valid token |
+| `409` | The email is already registered |
 
-### `GET /protected`
-
-Access a protected resource. Requires a valid JWT cookie.
-
-**Headers:** *(Cookie is sent automatically by the browser)*
-
-**Success Response:** `200 OK`
-
-```json
-{
-  "message": "Welcome to the protected route!",
-  "user": { "username": "user1" }
-}
-```
-
-**Unauthorized Response:** `401 Unauthorized`
-
-```json
-{
-  "message": "Access denied. No token provided."
-}
-```
-
----
-
-### `GET /logout`
-
-Clears the authentication cookie and ends the session.
-
-**Success Response:** `200 OK`
-
-```json
-{
-  "message": "Logged out successfully"
-}
-```
+On a protected route without a valid token, browsers are redirected to `/login` and API clients get the `401`.
 
 ---
 
@@ -218,7 +175,7 @@ Clears the authentication cookie and ends the session.
      │  Set-Cookie (JWT)   │                        │
      │ ◄────────────────── │                        │
      │                     │                        │
-     │   GET /protected    │                        │
+     │   GET /profile      │                        │
      │ ──────────────────► │                        │
      │                     │  Verify JWT cookie     │
      │                     │ ──────────────────────►│
@@ -229,12 +186,12 @@ Clears the authentication cookie and ends the session.
 └────┴────┘         └──────┴──────┘         └──────┴──────┘
 ```
 
-1. User registers or logs in via `POST /login`
+1. User signs up via `POST /create` or logs in via `POST /login`
 2. Server validates credentials and generates a signed JWT
 3. JWT is stored in an **HTTP-only cookie** (not accessible via JavaScript)
 4. On each request to a protected route, middleware extracts and verifies the cookie
-5. Access is granted if the token is valid; otherwise `401 Unauthorized` is returned
-6. Logging out clears the cookie, invalidating the session
+5. Access is granted if the token is valid; otherwise browsers go to `/login` and API clients get `401 Unauthorized`
+6. Logging out clears the cookie. Tokens are stateless, so each one also expires after an hour
 
 ---
 
@@ -243,8 +200,10 @@ Clears the authentication cookie and ends the session.
 | Measure | Description |
 |---------|-------------|
 | **JWT Stateless Auth** | No server-side sessions; tokens are self-contained |
-| **HTTP-only Cookies** | Tokens are inaccessible to JavaScript, preventing XSS attacks |
+| **HTTP-only Cookies** | Tokens are inaccessible to JavaScript, so an XSS bug cannot steal them |
 | **Environment Variables** | Secret keys kept out of source code via `.env` |
+| **SameSite=Strict** | The browser does not send the cookie with requests from other sites |
+| **Password Hashing** | Passwords are stored as salted bcrypt hashes |
 | **Middleware Protection** | Route-level auth checks using reusable middleware |
 
 ---
@@ -255,9 +214,9 @@ This API was tested using [Postman](https://www.postman.com/). Below are the rec
 
 | Flow | Endpoints |
 |------|-----------|
-| Happy path | `POST /register` → `POST /login` → `GET /protected` → `GET /logout` |
-| Unauthorized access | `GET /protected` (without logging in) → expect `401` |
-| Re-access after logout | `GET /logout` → `GET /protected` → expect `401` |
+| Happy path | `POST /create` → `POST /login` → `GET /profile` → `POST /logout` |
+| Unauthorized access | `GET /profile` (without logging in) → expect `401` |
+| Re-access after logout | `POST /logout` → `GET /profile` → expect `401` |
 
 > 📎 *(Add your Postman collection link here if available)*
 
@@ -275,18 +234,9 @@ This app can be deployed to any Node.js-compatible platform:
 
 ### Pre-deployment Checklist
 
-- [ ] Set `JWT_SECRET` in your platform's environment variable settings
-- [ ] Ensure `PORT` is configured (or use the platform-provided `process.env.PORT`)
-- [ ] Enable **HTTPS** — required for `Secure` flag on cookies in production
-- [ ] Update cookie options for production:
-
-```js
-res.cookie("token", token, {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",  // HTTPS only in prod
-  sameSite: "strict"
-});
-```
+- [ ] Set `JWT_SECRET` and `MONGO_URI` in your platform's environment variables
+- [ ] Set `NODE_ENV=production`, which marks the cookie as `Secure`
+- [ ] Serve the app over **HTTPS**, because browsers only send `Secure` cookies over HTTPS
 
 ---
 

@@ -1,3 +1,10 @@
+require('dotenv').config();
+
+if (!process.env.JWT_SECRET) {
+    console.error('JWT_SECRET is missing. Copy .env.example to .env and set it.');
+    process.exit(1);
+}
+
 const express = require('express');
 const app = express();
 const cookieParser = require('cookie-parser');
@@ -17,12 +24,12 @@ app.use('/', router);
 
 
 const mongoose = require('mongoose');
-mongoose.connect('mongodb://127.0.0.1:27017/jwt')
+mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/jwt')
   .then(() => console.log('MongoDB connected'))
   .catch(err => console.log('MongoDB connection error:', err));
 
 
-const port = 4001;
+const port = process.env.PORT || 4001;
 app.listen(port, () => {
     console.log(`Server is running on http://localhost:${port}`);
 });
